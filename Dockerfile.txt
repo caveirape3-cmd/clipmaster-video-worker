@@ -1,0 +1,25 @@
+FROM python:3.11-slim
+
+# Instalar dependências do sistema (FFmpeg)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+# Criar diretório de trabalho
+WORKDIR /app
+
+# Copiar requirements primeiro (cache de camadas)
+COPY requirements.txt .
+
+# Instalar dependências Python
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copiar código da aplicação
+COPY worker.py .
+
+# Expor porta
+EXPOSE 8080
+
+# Usar gunicorn para produção
+CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "--timeout", "300", "--log-level", "info", "worker:app"]
